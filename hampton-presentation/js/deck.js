@@ -37,7 +37,7 @@
   document.addEventListener('pointerup', function (e) { if (e.target.tagName === 'INPUT' && e.target.type === 'range') e.target.blur(); });
   function toggleFs() { if (!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); }
   document.addEventListener('keydown', function (e) {
-    if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT' || e.target.isContentEditable) return;
+    if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
     var k = e.key;
     if (slides[cur].dataset.title === 'Workflow' && (k === 'ArrowRight' || k === 'ArrowLeft')) {
       if (wfStep(k === 'ArrowRight' ? 1 : -1)) { e.preventDefault(); return; }
