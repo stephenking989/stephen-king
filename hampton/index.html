@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hampton drone survey · explore the model · Stephen King</title>
+<meta name="description" content="Explore the Hampton RPAS photogrammetry project: 3D point clouds from two drones, orthophotos, surfaces and GNSS checkpoint accuracy (NSCC COGS, GETG 5025, Crew 06).">
+<meta name="theme-color" content="#2F5D46">
+<meta property="og:title" content="Hampton drone survey: explore the model">
+<meta property="og:description" content="3D point clouds, orthophotos and checkpoint accuracy from two drones over one property.">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-inner">
+    <a class="mark" href="/" aria-label="Stephen King, home">SK</a>
+    <div class="t">Hampton drone survey<span>GETG 5025 · Crew 06 · COGS (NSCC)</span></div>
+  </div>
+</header>
+<nav class="tabs wrap" role="tablist" aria-label="Views">
+  <button role="tab" aria-selected="true" data-tab="p3d">3D model</button>
+  <button role="tab" aria-selected="false" data-tab="pmap">Checkpoints</button>
+  <button role="tab" aria-selected="false" data-tab="pcmp">Compare</button>
+  <button role="tab" aria-selected="false" data-tab="pacc">Accuracy</button>
+</nav>
+<main class="wrap">
+
+  <section class="panel" id="p3d" role="tabpanel">
+    <h1>Fly around the property</h1>
+    <p class="small muted">One finger to orbit, two to zoom and pan. Tap a dot to see how close each model came to the GNSS position.</p>
+    <div class="controls">
+      <span class="seg" id="d-model"></span>
+      <span class="seg" id="d-mode"><button data-v="0" aria-pressed="true">Photo</button><button data-v="1">Height</button><button data-v="2">Ground</button></span>
+      <button class="chip" id="d-side" aria-pressed="false" hidden>Side by side</button>
+    </div>
+    <div class="viewer" id="d-viewer">
+      <canvas id="d-canvas" aria-label="3D point cloud of the property"></canvas>
+      <div class="plabels" id="d-labels"></div>
+      <div class="status" id="d-status">Loading the point cloud…</div>
+      <div class="bar" id="d-bar"></div>
+      <div class="help">Double-tap to reset</div>
+    </div>
+    <div class="controls">
+      <span class="legend"><span><i class="dotk" style="background:var(--gcp)"></i>GCP (control)</span><span><i class="dotk" style="background:var(--nva)"></i>NVA checkpoint</span><span><i class="dotk" style="background:var(--vva)"></i>VVA (vegetated)</span></span>
+      <button class="chip" id="d-marks" aria-pressed="true">Show targets</button>
+    </div>
+    <div class="card" id="d-point" hidden></div>
+    <p class="tiny muted">Points thinned to about one per 22 cm for phones (≈170,000 per model). The full clouds hold 32–40 million points.</p>
+  </section>
+
+  <section class="panel" id="pmap" role="tabpanel" hidden>
+    <h1>Every checkpoint, every model</h1>
+    <p class="small muted">Arrows show horizontal error, bars show vertical error, both exaggerated so centimetres are visible. Pinch to zoom; tap a checkpoint.</p>
+    <div class="controls">
+      <span class="seg" id="m-model"></span>
+      <span class="seg" id="m-set"><button data-v="sample" aria-pressed="true">Random 30</button><button data-v="all">All</button></span>
+      <span class="seg" id="m-bg"><button data-v="ortho" aria-pressed="true">Photo</button><button data-v="dsm">Surface</button><button data-v="dtm">Bare earth</button></span>
+    </div>
+    <div class="mapgrid">
+      <div class="mapbox" id="m-map"></div>
+      <div>
+        <div class="card" id="m-point"></div>
+        <p class="tiny muted" id="m-stats" style="margin-top:8px"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="pcmp" role="tabpanel" hidden>
+    <h1>Before and after</h1>
+    <p class="small muted">Drag the handle. Pinch to zoom.</p>
+    <div class="controls">
+      <span class="seg" id="c-preset">
+        <button data-l="B_ortho" data-r="B_dsm" aria-pressed="true">Photo → surface</button>
+        <button data-l="B_dsm" data-r="B_dtm">Surface → bare earth</button>
+        <button data-l="A_ortho" data-r="B_ortho">Drone A → B</button>
+      </span>
+    </div>
+    <div class="controls">
+      <select id="c-left" aria-label="Left layer"></select>
+      <select id="c-right" aria-label="Right layer"></select>
+    </div>
+    <div class="compare" id="compare">
+      <div class="stage" id="c-stage"><img id="c-imgL" alt=""><img id="c-imgR" alt=""></div>
+      <div class="handle" id="c-handle" aria-hidden="true"><span>⇔</span></div>
+      <div class="tag l" id="c-tagL"></div><div class="tag r" id="c-tagR"></div>
+    </div>
+    <p class="tiny muted" style="margin-top:8px">Heights 50 m<span class="ramp"></span>62 m (CGVD2013). Images resampled to 10 cm for phones; the deliverables are a 2 cm orthophoto and 5 cm surfaces.</p>
+  </section>
+
+  <section class="panel" id="pacc" role="tabpanel" hidden>
+    <h1>How accurate is it?</h1>
+    <p class="small muted">Each model was checked against GNSS checkpoints that were never used to build it (ASPRS Edition 2). Targets: 5 cm horizontal, 10 cm vertical.</p>
+    <div class="tiles" id="a-tiles"></div>
+    <div class="controls">
+      <span id="a-models" style="display:inline-flex;gap:6px;flex-wrap:wrap"></span>
+      <span class="seg" id="a-set"><button data-v="sample" aria-pressed="true">Random 30</button><button data-v="all">All</button></span>
+    </div>
+    <div class="card charts2" id="a-rmse"></div>
+    <div class="card" id="a-dz" style="margin-top:12px"></div>
+    <div class="card" id="a-table" style="margin-top:12px"></div>
+  </section>
+</main>
+<footer class="wrap">
+  <p><b>The project.</b> A 0.7 ha property near Hampton, Nova Scotia, flown on 21 October 2026 with a DJI Mavic Mini (Model A, Litchi mission) and a DJI Mini 4 Pro (Model B, manual), processed in RealityScan on nine painted GCPs. Coordinates NAD83(CSRS) UTM 20N (EPSG:2961), heights CGVD2013.</p>
+  <p>Crew 06: Stephen King and Matt Hogan. GETG 5025 Applied Technology Project I, Centre of Geographic Sciences (NSCC). Student work, not a legal survey. <a href="/">stephenking.ca</a></p>
+</footer>
+<script src="pointviewer.js"></script>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

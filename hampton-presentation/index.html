@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Hampton RPAS photogrammetry · Crew 06 · GETG 5025</title>
+<link rel="stylesheet" href="css/deck.css">
+</head>
+<body>
+<div class="progress" id="progress"></div>
+
+<!-- 1 Title -->
+<section class="slide title-slide" data-title="Title">
+  <p class="eyebrow">GETG 5025 Applied Technology Project I · Crew 06 · COGS (NSCC)</p>
+  <h1>RPAS photogrammetric property evaluation, Hampton&nbsp;NS</h1>
+  <p class="lede">Two drones flew the same property on the same day, on the same control. We tested both models against independent GNSS checkpoints to ASPRS Edition&nbsp;2.</p>
+  <p class="muted">Stephen King and Matt Hogan</p>
+  <div class="qrrow">
+    <img class="qr" src="img/qr_hampton.svg" alt="QR code linking to stephenking.ca/hampton">
+    <div><p class="qrlead">Scan to explore the models on your phone</p><p class="follow" style="margin-top:.4em">or go to <b>stephenking.ca/hampton</b></p></div>
+  </div>
+</section>
+
+<!-- 2 At a glance -->
+<section class="slide" data-title="At a glance">
+  <p class="eyebrow">At a glance</p>
+  <h2>Both models beat the 5&nbsp;cm horizontal and 10&nbsp;cm vertical targets</h2>
+  <div class="tiles">
+    <div class="card tile"><div class="big">0.7 ha</div><div class="lbl">residential property and road, Hampton, Annapolis County</div></div>
+    <div class="card tile"><div class="big" id="t-cp">–</div><div class="lbl">GNSS checkpoints (NVA open ground + VVA vegetated), never used in processing</div></div>
+    <div class="card tile"><div class="big">9</div><div class="lbl">painted GCP crosses, height carried from HPN 214416 (55.342 m adopted at CPROCK)</div></div>
+    <div class="card tile"><div class="big mono" style="font-size:1.35em;line-height:1.35">EPSG:2961<br>CGVD2013</div><div class="lbl">NAD83(CSRS) UTM 20N, CGG2013a heights</div></div>
+  </div>
+  <div class="models3" id="glance-models"></div>
+  <p class="tiny muted">RMSE reported = √(RMSE model² + RMSE checkpoint survey²) on the 30-point stratified random sample, at least 10 m from every GCP. Checkpoint survey error 0.9 cm H, 1.2 cm V from 8 repeat observations. Mark 15 excluded from every test.</p>
+</section>
+
+<!-- 3 Workflow -->
+<section class="slide" data-title="Workflow">
+  <p class="eyebrow">Workflow · use ← → or click a step</p>
+  <h2 id="wf-title">From flight plan to accuracy statement</h2>
+  <div class="steps" id="wf-steps" role="tablist"></div>
+  <div class="stepbody grow" id="wf-body"></div>
+</section>
+
+<!-- 4 3D -->
+<section class="slide" data-title="3D models">
+  <p class="eyebrow">3D point clouds · drag to orbit, right-drag or Shift-drag to pan, scroll to zoom, double-click to reset</p>
+  <div class="controls">
+    <span>Panes</span>
+    <span class="seg" id="v-panes"><button data-v="1">1</button><button data-v="2" aria-pressed="true">2 (A and B)</button></span>
+    <span>Colour</span>
+    <span class="seg" id="v-mode"><button data-v="0" aria-pressed="true">Photo</button><button data-v="1">Elevation</button><button data-v="2">Ground class</button></span>
+    <button class="chip" id="v-ground" aria-pressed="false">Bare earth only</button>
+    <button class="chip" id="v-marks" aria-pressed="true">Targets</button>
+    <label class="ctl">Point size <input type="range" id="v-size" min="0.04" max="0.4" step="0.01" value="0.12"></label>
+    <span class="seg" id="v-preset"><button data-v="home">Overview</button><button data-v="top">Top down</button><button data-v="cabin">Cabin</button><button data-v="road">Road</button></span>
+  </div>
+  <div class="row grow">
+    <div class="viewer-wrap grow" id="v-wrap">
+      <canvas id="v-canvas"></canvas>
+      <div class="pane-labels" id="v-labels"></div>
+      <div class="loading" id="v-load" style="transform:scaleX(0)"></div>
+      <div class="hint">~0.9 M points per model (10 cm voxel thinning of the full clouds)</div>
+    </div>
+    <div class="card side small" id="v-side">
+      <h3>Click a target in the cloud</h3>
+      <p class="muted">The legend dots are the GCPs (control) and checkpoints. Clicking one shows how far each model sits from the GNSS position.</p>
+      <div class="legend3d"><span><i class="dotk" style="background:var(--gcp)"></i>GCP</span><span><i class="dotk" style="background:var(--nva)"></i>NVA</span><span><i class="dotk" style="background:var(--vva)"></i>VVA</span></div>
+      <div id="v-point" style="margin-top:1em"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 Ortho / DSM slider -->
+<section class="slide" data-title="Ortho and surfaces">
+  <p class="eyebrow">Before / after · drag the handle, scroll to zoom, drag to pan</p>
+  <div class="controls">
+    <label class="ctl">Left <select id="c-left"></select></label>
+    <label class="ctl">Right <select id="c-right"></select></label>
+    <span class="seg" id="c-preset">
+      <button data-l="B_ortho" data-r="B_dsm" aria-pressed="true">Ortho → DSM</button>
+      <button data-l="B_dsm" data-r="B_dtm">DSM → bare earth</button>
+      <button data-l="A_ortho" data-r="B_ortho">Model A → B ortho</button>
+    </span>
+    <button class="chip" id="c-reset">Reset zoom</button>
+    <span class="tiny muted">Elevation 50 m<span class="ramp"></span>62 m, hillshaded</span>
+  </div>
+  <div class="compare grow" id="compare">
+    <div class="stage" id="c-stage">
+      <img id="c-imgL" alt="">
+      <img id="c-imgR" class="after" alt="">
+    </div>
+    <div class="handle" id="c-handle" aria-hidden="true"><span>⇔</span></div>
+    <div class="tag l" id="c-tagL"></div><div class="tag r" id="c-tagR"></div>
+  </div>
+  <p class="tiny muted">All layers resampled to 5 cm on one grid (E 315800–315930, N 4975280–4975410) so they line up exactly. Deliverables are 2 cm orthos and 5 cm DSM/DTM.</p>
+</section>
+
+<!-- 6 Site map -->
+<section class="slide" data-title="Checkpoint map">
+  <p class="eyebrow">Site map · click a checkpoint · arrows = horizontal error ×<span id="m-exag">250</span>, bars = vertical error ×<span id="m-exagv">100</span></p>
+  <div class="controls">
+    <span>Model</span><span class="seg" id="m-model"></span>
+    <span>Checkpoints</span><span class="seg" id="m-set"><button data-v="sample" aria-pressed="true">30-point sample</button><button data-v="all">All NVA</button></span>
+    <span>Background</span><span class="seg" id="m-bg"><button data-v="ortho" aria-pressed="true">Ortho</button><button data-v="dsm">DSM</button><button data-v="dtm">DTM</button></span>
+    <label class="ctl">Exaggeration <input type="range" id="m-ex" min="50" max="600" step="10" value="250"></label>
+  </div>
+  <div class="row grow">
+    <div class="mapbox" id="m-map"></div>
+    <div class="col grow">
+      <div class="card" id="m-point"></div>
+      <div class="card small"><div class="legend3d" style="flex-wrap:wrap">
+        <span><svg width="14" height="14"><polygon points="7,1 13,12 1,12" fill="#fff" stroke="#111"/></svg> GCP (control)</span>
+        <span><i class="dotk" style="background:var(--nva);border-color:#111"></i>NVA in set</span>
+        <span><i class="dotk" style="background:transparent;border-color:var(--nva)"></i>NVA not in set</span>
+        <span><i class="dotk" style="background:transparent;border-color:var(--vva);border-radius:2px"></i>VVA</span>
+      </div>
+      <p class="tiny muted" style="margin-top:.6em" id="m-stats"></p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 Accuracy -->
+<section class="slide" data-title="Accuracy">
+  <p class="eyebrow">ASPRS Edition 2 accuracy · hover or tap any mark</p>
+  <h2>Horizontal and vertical accuracy, model by model</h2>
+  <div class="controls">
+    <span>Models</span><span id="a-models" style="display:inline-flex;gap:.5em"></span>
+    <span>Checkpoints</span><span class="seg" id="a-set"><button data-v="sample" aria-pressed="true">30-point random sample</button><button data-v="all">All NVA</button></span>
+  </div>
+  <div class="charts">
+    <div class="card" id="a-rmse" style="display:grid; grid-template-columns:1fr 1fr; grid-template-rows:minmax(0,1fr); gap:1vw"></div>
+    <div class="card" id="a-scatter"></div>
+    <div class="card" id="a-dz"></div>
+    <div class="card small" id="a-table" style="overflow:auto"></div>
+  </div>
+</section>
+
+<!-- 8 Vegetation -->
+<section class="slide" data-title="Vegetation and bare earth">
+  <p class="eyebrow">Bare earth under vegetation (VVA)</p>
+  <h2>Grass and brush are where photogrammetry struggles</h2>
+  <div class="row grow">
+    <div class="col" style="flex:1.1">
+      <div class="card">
+        <p>Photogrammetry only sees the top of the vegetation. Automatic ground classification in every program we tried left brush piles, lumber, shrubs and the southern shrub band as "ground".</p>
+        <p>An aggressive pass on the DSM flags anything rougher than 4.5 cm over about 1 m, or more than 15 cm above the estimated ground (3 iterations), then fills those areas with a TIN through 0.5 m ground samples. On Model B it took the VVA RMSE from <b>64.4 cm</b> (first DTM) to <b>10.1 cm</b>.</p>
+        <p class="muted small">Side effect accepted: the long-grass west ditch and the road shoulders were flagged too, so the ditch shapes there are interpolated. Ditches are outside the measured area.</p>
+      </div>
+      <div class="card" id="vva-table"></div>
+    </div>
+    <div class="stepfig grow" style="flex:1">
+      <figure style="height:100%"><img src="img/dtmreview_B.webp" alt="Model B DTM review: removed non-ground areas over the ortho, and the bare-earth hillshade"><figcaption>Model B DTM v2 review: areas removed as non-ground (2,666 m², 42 % of the site) and the bare-earth result.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- 9 Comparison -->
+<section class="slide" data-title="Model comparison">
+  <p class="eyebrow">Side by side</p>
+  <h2>Same site, same day, same control: two aircraft</h2>
+  <div class="card grow" style="overflow:auto"><table class="cmp" id="cmp"></table></div>
+</section>
+
+<!-- 10 Conclusions -->
+<section class="slide" data-title="Conclusions">
+  <p class="eyebrow">Conclusions and next steps</p>
+  <h2>What the Hampton project showed</h2>
+  <div class="row grow">
+    <div class="card" style="flex:1.2">
+      <ul class="next" id="concl"></ul>
+    </div>
+    <div class="card" style="flex:1">
+      <h3>Still to come</h3>
+      <ul class="next">
+        <li>Civil 3D TIN, 0.25 m contours, spot elevations and sections (M. Hogan, 2026-12-14)</li>
+        <li>VVA comparison, bias t-test and doming check, ASPRS accuracy statements (M. Hogan, 2026-12-14)</li>
+        <li>Model A vs B comparison and drainage interpretation (S. King, 2026-12-14)</li>
+        <li>Transform the COGS LiDAR to NAD83(CSRS) / CGVD2013 and compare it with the checkpoints and both models (Winter 2027)</li>
+        <li>Winter 2027, after a charter and scope change: add an automated processing run of the Model A photos, for four comparisons (Mini 1, Mini 4, automated, LiDAR)</li>
+        <li>Spring re-fly to compare leaf-off and leaf-on results</li>
+      </ul>
+      <div class="qrrow" style="margin-top:1em"><img class="qr sm" src="img/qr_hampton.svg" alt="QR code linking to stephenking.ca/hampton"><p class="follow" style="margin:0">Explore it yourself: <b>stephenking.ca/hampton</b></p></div>
+      <p class="muted" style="margin-top:1em">Questions?</p>
+    </div>
+  </div>
+</section>
+
+<nav class="deckbar" aria-label="Slides">
+  <button id="prev" aria-label="Previous slide">←</button>
+  <div class="dots" id="dots"></div>
+  <button id="next" aria-label="Next slide">→</button>
+  <span class="title" id="deck-title"></span>
+  <span class="mono" id="deck-count"></span>
+  <button id="fs" title="Full screen (F)">Full screen</button>
+</nav>
+
+<script src="data/checkpoints.js"></script>
+<script src="js/pointviewer.js"></script>
+<script src="js/core.js"></script>
+<script src="js/deck.js"></script>
+</body>
+</html>
