@@ -66,12 +66,12 @@
 
   // ---------- 2 at a glance ----------
   INIT['At a glance'] = function () {
-    $('t-cp').textContent = (HC.nva.filter(function (p) { return p.use; }).length) + ' + ' + HC.vva.length;
+    $('t-cp').textContent = (HC.nva.filter(function (p) { return p.use; }).length) + ' NVA + ' + HC.vva.length + ' VVA';
     var html = HC.MODELS.map(function (m) {
       var f = fmtStats(m.key, 'sample');
       return '<div class="card mcard" style="--c:var(--m-' + m.key + ')"><h3>' + m.name + '</h3><div class="muted small">' + m.craft + ' · ' + m.how + '</div>' +
         '<div class="nums"><div><b>' + f.h + ' cm</b><span>horizontal RMSE</span></div><div><b>' + f.v + ' cm</b><span>vertical RMSE (NVA)</span></div></div>' +
-        '<p style="margin-top:.8em"><span class="pass">MEETS ≤ 5 cm H · ≤ 10 cm V</span></p></div>';
+        '<p style="margin-top:.8em"><span class="pass">MEETS ≤ 5 cm H · ≤ 10 cm V Targets</span></p></div>';
     }).join('');
     $('glance-models').innerHTML = html;
   };
@@ -79,31 +79,29 @@
   // ---------- 3 workflow ----------
   var WF = [
     { t: 'Plan', h: 'Plan the flights', pts: [
-      'Charter approved 2026-10-02. Test: independent GNSS checkpoints to ASPRS Edition 2, targets ≤ 5 cm horizontal and ≤ 10 cm vertical.',
-      'Model A: DJI Mavic Mini on a Litchi mission ("Hampton Field") with crossing grid lines and orbits.',
-      'Model B: DJI Mini 4 Pro flown manually the same afternoon.',
-      'Scope change: a two-aircraft comparison was added because both flew the same day on the same control.'],
+      'Test: independent GNSS checkpoints to ASPRS Edition 2, targets ≤ 5 cm horizontal and ≤ 10 cm vertical.',
+      'Model A: DJI Mavic Mini on a Litchi programmed mission with crossing grid lines and orbits.',
+      'Model B: DJI Mini 4 Pro flown using manually set checkpoints the same afternoon. Attempted to mimic the previous flight as much as possible.'],
       fig: '<figure><img src="img/flightplan.webp" alt="Litchi flight plan over the property"><figcaption>Litchi mission for Model A (screenshot 2026-09-30).</figcaption></figure>' },
     { t: 'Mark', h: 'Paint the targets', pts: [
-      '2026-10-18: nine GCP crosses and 80 NVA marks painted on the ground (they replaced AeroPoints: cheaper, undisturbed and visible to both aircraft).',
-      'The observed point on a checkpoint is the orange centre dot. The ring is painted freehand for identification only.',
-      'Mark 15 is excluded from every test: it was not labelled properly and a duplicate "15" is painted on site.'],
-      fig: '<div class="chips2"><figure><img src="img/chip_gcp23004_B.webp" alt="GCP 23004 painted cross in the Model B ortho"><figcaption>GCP 23004 in the Model B 2 cm ortho (3.2 m square)</figcaption></figure><figure><img src="img/chip_gcp23004_A.webp" alt="The same cross in the Model A ortho"><figcaption>The same cross in Model A</figcaption></figure></div>' },
-    { t: 'Control', h: 'Survey the control and checkpoints', pts: [
-      'GNSS RTK. Coordinates in NAD83(CSRS) UTM 20N (EPSG:2961), heights CGVD2013 (CGG2013a).',
-      'Four height methods spread over 13 cm. We carried the height from HPN 214416 to CPROCK and adopted 55.342 m, with a loop check on NSCM 214426.',
-      'One base started on an estimated coordinate (1.3 m shift). Each session was moved by one constant shift; an extra field day on 2026-11-11 closed it out.',
-      'GCPs weighted 2 cm H / 3 cm V. Checkpoint survey error from 8 repeat observations: 0.9 cm H, 1.2 cm V.'],
+      'Nine GCP crosses and 80 NVA marks painted on the ground.',
+      'On a recce flight, only the X’s were used. For this flight, circles were painted with dots in the center to distinguish between GCP and CP markings.',
+      'Keeping checkpoints at least 10 m from every GCP was hard on a 0.7 ha site with nine GCPs: 13 of the 73 usable NVA marks fell within 10 m (the closest 6.2 m), leaving 60 to draw the 30-point sample from.'],
+      fig: '<div class="chips2"><figure><img src="img/chip_gcp23004_B.webp" alt="GCP 23004 painted cross in the Model B ortho"><figcaption>GCP 23004 in the Model B 2 cm ortho (3.2 m square)</figcaption></figure><figure><img src="img/chip_gcp23004_A.webp" alt="The same cross in the Model A ortho"><figcaption>The same cross in Model A</figcaption></figure><figure><img src="img/chip_nva21020_B.webp" alt="Checkpoint 21020, painted ring and centre dot, in the Model B ortho"><figcaption>Checkpoint 21020 (ring and centre dot) in Model B</figcaption></figure></div>' },
+    { t: 'Control', h: 'Control and Checkpoints', pts: [
+      'GNSS RTK. Coordinates in NAD83(CSRS) UTM 20N (EPSG:2961) CGVD2013.',
+      'Four height methods spread over 13 cm: PPP, NTRIP average, static NTRIP, and base/rover from HPN 214416 (Mount Rose). We settled on carrying the height from HPN 214416 to CPROCK and adopted a height of 55.342 m.',
+      'One base session started on an estimated coordinate shift of 1.3 m. The session was moved by one constant shift; an extra field day on 2026-11-11 closed it out.'],
       fig: '<figure><img src="img/layout.webp" alt="Control and checkpoint layout"><figcaption>Validation Plan V3, Figure 1: control and checkpoint layout.</figcaption></figure>' },
-    { t: 'Fly', h: 'Fly both aircraft, 21 Oct 2026', pts: [
-      'Model A: about 245 images from the Mavic Mini (FC7203). The mix: 184 oblique, 44 low-angle walk-around, 17 level, no nadir shots.',
-      'Model B: 713 images from the Mini 4 Pro (FC8482), in two folders.',
-      'The DJI absolute altitudes were 60–90 m out, so camera positions were not used for georeferencing. The GCPs carry the datum.'],
+    { t: 'Fly', h: 'Fly both aircraft - 21 Oct 2026', pts: [
+      'Model A: about 245 images from the Mavic Mini. The mix: 184 oblique/nadir at 30 m altitude above takeoff, 44 low-angle walk-around the cabin and vehicles, 17 level.',
+      'Model B: 713 images from the Mini 4 Pro. Set on a 3 second interval at approx. 30 m altitude. Attempted to set checkpoints at similar points to Model A.',
+      'The DJI absolute altitudes were 60–90 m out, so camera positions were not used for georeferencing. The GCPs carried the datum.'],
       fig: '<figure><img src="img/B_ortho.webp" alt="Model B orthophoto"><figcaption>Coverage: Model B 2 cm orthophoto.</figcaption></figure>' },
-    { t: 'Process', h: 'Build the models in RealityScan 2.2', pts: [
+    { t: 'Process', h: 'Build the models in RealityScan', pts: [
       'Align, tag the nine GCPs (23001–23009), re-align, mesh at Normal detail, texture, then export a 2 cm orthophoto, a 5 cm DSM and a classified LAS.',
       'Model B: 506 photos in the final component, mean reprojection 0.57 px, GCP residuals 0.0–1.7 cm, 79.1 M triangles, 39.6 M points.',
-      'Model A: GCPs tagged by hand; orthos re-squared to grid north (the first ones came out rotated 180°).'],
+      'Model A: 219 photos taken into RealityScan (12 duplicates and strays and 14 level-horizon shots set aside), nine GCPs tagged by hand, 32.5 M points in the classified LAS.'],
       fig: '<figure><img src="img/B_dsm.webp" alt="Model B DSM, colour relief with hillshade"><figcaption>Model B DSM (surface), 50–62 m colour relief with hillshade.</figcaption></figure>' },
     { t: 'Bare earth', h: 'Strip the vegetation for a DTM', pts: [
       'RealityScan and PDAL ground classification both kept brush, piles and shrubs as ground.',
@@ -111,11 +109,10 @@
       'Model B: 2,666 m² removed (42 % of the site). VVA RMSE went from 64.4 cm to 10.1 cm.'],
       fig: '<figure><img src="img/dtmreview_B.webp" alt="DTM review image"><figcaption>Model B DTM v2: removed areas and bare-earth hillshade.</figcaption></figure>' },
     { t: 'Validate', h: 'Test against the checkpoints', pts: [
-      'Checkpoints never entered RealityScan. Each model is compared with the GNSS positions afterwards.',
+      'Each model is compared with the GNSS positions afterwards using mouse over screen center points on the ortho photo and comparing the numbers in Excel.',
       'A stratified random sample of 30 NVA marks, all at least 10 m from every GCP (strata: short grass 17, gravel 6, near a structure 3, bare soil 4). Models A and B use the same 30 marks.',
-      'RMSE reported = √(RMSE model² + RMSE checkpoint survey²), per ASPRS Edition 2 and Validation Plan section 6.',
-      'The automated dot finder measured the centre dots on the 2 cm ortho as an independent check.'],
-      fig: '<figure><img src="img/nvafits_B.webp" alt="Automated NVA dot fits on the ortho"><figcaption>Model B: automated centre-dot fits (yellow ring, magenta dot, cyan + GNSS).</figcaption></figure>' }
+      'RMSE reported = √(RMSE model² + RMSE checkpoint survey²), per ASPRS Edition 2 and Validation Plan section 6.'],
+      fig: '<figure><img src="img/nvafits_B.webp" alt="Automated NVA dot fits on the ortho"><figcaption>Model B CP: Target vs Verification</figcaption></figure>' }
   ];
   var wf = 0;
   function renderWf() {
@@ -322,7 +319,7 @@
       var v = HC.vvaStats(m.key), n = HC.stats(m.key, 'all');
       return '<tr><th scope="row"><span class="swatch" style="background:var(--m-' + m.key + ')"></span>' + m.name + '</th><td class="num">' + v.n + '</td><td class="num">' + HC.cm(v.rmse) + '</td><td class="num">' + HC.scm(v.mean) + '</td><td class="num">' + HC.cm(v.p95) + '</td></tr>';
     }).join('');
-    $('vva-table').innerHTML = '<h3>VVA on the DTM v2 (cm)</h3><table class="cmp"><thead><tr><th></th><th>n</th><th>RMSE</th><th>Mean ΔZ</th><th>95th pct |ΔZ|</th></tr></thead><tbody>' + rows + '</tbody></table><p class="tiny muted" style="margin-top:.5em">All 29 VVA shots are used (fewer than 30, so no draw). VVA is reported, not pass/fail. Every VVA point falls in a TIN-filled area.</p>';
+    $('vva-table').innerHTML = '<h3>VVA on the DTM (cm)</h3><table class="cmp"><thead><tr><th></th><th>n</th><th>RMSE</th><th>Mean ΔZ</th><th>95th pct |ΔZ|</th></tr></thead><tbody>' + rows + '</tbody></table><p class="tiny muted" style="margin-top:.5em">All 29 VVA shots are used (fewer than 30, so no draw). VVA is reported, not pass/fail. Every VVA point falls in a TIN-filled area.</p>';
   };
 
   // ---------- 9 comparison ----------
@@ -330,11 +327,11 @@
     var s = {}; HC.MODELS.forEach(function (m) { s[m.key] = { a: HC.stats(m.key, 'sample'), all: HC.stats(m.key, 'all'), v: HC.vvaStats(m.key) }; });
     function head(k) { var m = HC.model(k); return '<th><span class="colhead"><span class="swatch" style="background:var(--m-' + k + ')"></span>' + m.name + '</span></th>'; }
     var R = [
-      ['Aircraft / camera', 'DJI Mavic Mini (FC7203)', 'DJI Mini 4 Pro (FC8482)'],
-      ['Flight', 'Litchi mission, 21 Oct 2026', 'manual, 21 Oct 2026'],
-      ['Images', 'about 245 captured', '713 captured, 506 in final component'],
-      ['GCP tagging', 'by hand, 9 GCPs', 'by hand, 9 GCPs'],
-      ['Mesh / LAS', '32.5 M points (classified LAS)', '79.1 M triangles, 39.6 M points'],
+      ['Aircraft / camera', 'DJI Mavic Mini', 'DJI Mini 4 Pro'],
+      ['Flight', 'Litchi mission - 21 Oct 2026', 'manual checkpoint - 21 Oct 2026'],
+      ['Images', '~ 245 captured', '713 captured - 506 used'],
+      ['GCP tagging', '9 GCPs', '9 GCPs'],
+      ['Mesh / LAS', '32.5 M points', '39.6 M points'],
       ['Horizontal RMSE reported', HC.cm(s.A.a.repH) + ' cm', HC.cm(s.B.a.repH) + ' cm'],
       ['Vertical RMSE reported (NVA)', HC.cm(s.A.a.repV) + ' cm', HC.cm(s.B.a.repV) + ' cm'],
       ['Mean ΔZ (bias)', HC.scm(s.A.a.meanZ) + ' cm', HC.scm(s.B.a.meanZ) + ' cm'],
@@ -351,10 +348,10 @@
   INIT['Conclusions'] = function () {
     var a = HC.stats('A', 'sample'), b = HC.stats('B', 'sample'), vb = HC.vvaStats('B');
     $('concl').innerHTML = [
-      'Both aircraft beat the targets by a wide margin: horizontal ' + HC.cm(a.repH) + ' cm (A) and ' + HC.cm(b.repH) + ' cm (B) against 5 cm; vertical ' + HC.cm(a.repV) + ' cm and ' + HC.cm(b.repV) + ' cm against 10 cm.',
-      'The older Mavic Mini, with hand-tagged GCPs, matched the Mini 4 Pro on this site. Model B sits ' + HC.scm(b.meanZ) + ' cm high on average; Model A ' + HC.scm(a.meanZ) + ' cm.',
+      'Both aircraft were capable of beating the ASPRS targets by a wide margin: horizontal ' + HC.cm(a.repH) + ' cm (A) and ' + HC.cm(b.repH) + ' cm (B) against 5 cm; vertical ' + HC.cm(a.repV) + ' cm and ' + HC.cm(b.repV) + ' cm against 10 cm.',
+      'The older Mavic Mini did slightly better than the Mini 4 Pro on this site for accuracy, but the Mini 4 Pro produced a brighter, more vibrant model. Model B sits ' + HC.scm(b.meanZ) + ' cm high on average; Model A ' + HC.scm(a.meanZ) + ' cm.',
       'Vegetation is the limit. Under grass and brush the bare-earth DTM is about ' + HC.cm(vb.rmse, 0) + ' cm RMSE in every model, and only after an aggressive filter.',
-      'The checkpoint survey itself (0.9 cm H, 1.2 cm V) is a real share of the error budget at this level.'
+      'Control was challenging to establish this far out of town. Cell phone reception (NTRIP) issues, forgotten equipment, weather, and the hilly distance from site to control monument all played a part.'
     ].map(function (t) { return '<li>' + t + '</li>'; }).join('');
   };
 

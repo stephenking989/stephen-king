@@ -7,8 +7,8 @@
   var NS = 'http://www.w3.org/2000/svg';
 
   HC.MODELS = [
-    { key: 'A', name: 'Model A', craft: 'DJI Mavic Mini', how: 'Litchi grid, GCPs tagged by hand' },
-    { key: 'B', name: 'Model B', craft: 'DJI Mini 4 Pro', how: 'manual flight, GCPs tagged by hand' }
+    { key: 'A', name: 'Model A', craft: 'DJI Mavic Mini', how: 'Litchi grid flight' },
+    { key: 'B', name: 'Model B', craft: 'DJI Mini 4 Pro', how: 'manually set checkpoint flight' }
   ];
   HC.STRATA = { GR: 'short grass', GV: 'gravel driveway / road', ST: 'within 3 m of a structure', BS: 'bare soil' };
   HC.TARGET = { H: 0.05, V: 0.10 };
