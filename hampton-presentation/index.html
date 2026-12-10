@@ -156,14 +156,50 @@
   </div>
 </section>
 
-<!-- 9 Comparison -->
+<!-- 9 Contours -->
+<section class="slide" data-title="Contours">
+  <p class="eyebrow">Contours · 0.5 m interval from each model's bare-earth DTM · scroll to zoom, drag to pan, hover a line</p>
+  <h2>Both models draw nearly the same contours on open ground</h2>
+  <div class="controls">
+    <span>Models</span><span id="k-models" style="display:inline-flex;gap:.5em"></span>
+    <span>Lines</span><span class="seg" id="k-lines"><button data-v="all" aria-pressed="true">All 0.5 m</button><button data-v="index">Index only (2.5 m)</button></span>
+    <span>Background</span><span class="seg" id="k-bg"><button data-v="B_ortho" aria-pressed="true">Ortho</button><button data-v="A_gmhs">Hillshade A</button><button data-v="B_gmhs">Hillshade B</button><button data-v="AB_diff">A − B</button><button data-v="none">None</button></span>
+    <button class="chip" id="k-reset">Reset view</button>
+  </div>
+  <div class="row grow">
+    <div class="mapbox" id="k-map"></div>
+    <div class="col grow">
+      <div class="card small" id="k-stats"></div>
+      <div class="card" id="k-agree"></div>
+      <div class="card small" id="k-hover"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 Surface comparison -->
+<section class="slide" data-title="Surface comparison">
+  <p class="eyebrow">Bare-earth surfaces · four DTMs against the same GNSS checkpoints · hover any bar</p>
+  <h2>All four DTMs hold 2–3 cm on open ground; vegetation splits them</h2>
+  <div class="row grow">
+    <div class="col" style="flex:1.25">
+      <div class="card grow" id="s-chart" style="padding:.7em .9em"></div>
+      <div class="card small" id="s-table"></div>
+    </div>
+    <div class="col" style="flex:1">
+      <div class="stepfig grow"><figure style="height:100%"><img src="img/AB_diff.webp" alt="Model A minus Model B Global Mapper DTM difference over hillshade"><figcaption><span class="dramp"></span> Model A − Model B, Global Mapper DTMs (blue: A lower, red: A higher, ±25 cm)</figcaption></figure></div>
+      <div class="card small" id="s-agree"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 11 Comparison -->
 <section class="slide" data-title="Model comparison">
   <p class="eyebrow">Side by side</p>
   <h2>Same site, same day, same control: two aircraft</h2>
   <div class="card grow" style="overflow:auto"><table class="cmp" id="cmp"></table></div>
 </section>
 
-<!-- 10 Conclusions -->
+<!-- 12 Conclusions -->
 <section class="slide" data-title="Conclusions">
   <p class="eyebrow">Conclusions and next steps</p>
   <h2>What the Hampton Project Showed</h2>
@@ -194,6 +230,7 @@
 </nav>
 
 <script src="data/checkpoints.js"></script>
+<script src="data/contours.js"></script>
 <script src="js/pointviewer.js"></script>
 <script src="js/core.js"></script>
 <script src="js/deck.js"></script>
