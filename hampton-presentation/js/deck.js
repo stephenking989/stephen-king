@@ -29,8 +29,15 @@
     if (!inited[key] && INIT[key]) { inited[key] = true; INIT[key](); }
     if (ON[key]) ON[key]();
   }
-  $('prev').onclick = function () { go(cur - 1); };
-  $('next').onclick = function () { go(cur + 1); };
+  // on the Workflow slide the bottom arrows step through the stages first, like the arrow keys
+  function step(d) {
+    if (slides[cur].dataset.title === 'Workflow' && wfStep(d)) return;
+    go(cur + d);
+    // arriving on Workflow: start at stage 1 going forward, at the last stage going back
+    if (slides[cur].dataset.title === 'Workflow') { wf = d > 0 ? 0 : WF.length - 1; renderWf(); }
+  }
+  $('prev').onclick = function () { step(-1); };
+  $('next').onclick = function () { step(1); };
   $('fs').onclick = toggleFs;
   // after a dropdown or slider is used, hand the arrow keys back to the slides
   document.addEventListener('change', function (e) { if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') e.target.blur(); });
@@ -39,11 +46,8 @@
   document.addEventListener('keydown', function (e) {
     if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
     var k = e.key;
-    if (slides[cur].dataset.title === 'Workflow' && (k === 'ArrowRight' || k === 'ArrowLeft')) {
-      if (wfStep(k === 'ArrowRight' ? 1 : -1)) { e.preventDefault(); return; }
-    }
-    if (k === 'ArrowRight' || k === 'PageDown' || k === ' ') { e.preventDefault(); go(cur + 1); }
-    else if (k === 'ArrowLeft' || k === 'PageUp') { e.preventDefault(); go(cur - 1); }
+    if (k === 'ArrowRight' || k === 'PageDown' || k === ' ') { e.preventDefault(); step(1); }
+    else if (k === 'ArrowLeft' || k === 'PageUp') { e.preventDefault(); step(-1); }
     else if (k === 'Home') go(0);
     else if (k === 'End') go(slides.length - 1);
     else if (k === 'f' || k === 'F') toggleFs();
