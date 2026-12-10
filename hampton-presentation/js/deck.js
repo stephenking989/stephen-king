@@ -322,7 +322,199 @@
     $('vva-table').innerHTML = '<h3>VVA on the DTM (cm)</h3><table class="cmp"><thead><tr><th></th><th>n</th><th>RMSE</th><th>Mean ΔZ</th><th>95th pct |ΔZ|</th></tr></thead><tbody>' + rows + '</tbody></table><p class="tiny muted" style="margin-top:.5em">All 29 VVA shots are used (fewer than 30, so no draw). VVA is reported, not pass/fail. Every VVA point falls in a TIN-filled area.</p>';
   };
 
-  // ---------- 9 comparison ----------
+  // ---------- 9 contours ----------
+  var KC = window.HAMPTON_CONTOURS, NSV = 'http://www.w3.org/2000/svg';
+  function sv(tag, attrs, parent) { var e = document.createElementNS(NSV, tag); for (var a in attrs) e.setAttribute(a, attrs[a]); if (parent) parent.appendChild(e); return e; }
+  function tipOn(node, fn) {
+    node.addEventListener('pointerenter', function (e) { HC.tip(fn(), e.clientX, e.clientY); });
+    node.addEventListener('pointermove', function (e) { HC.tip(fn(), e.clientX, e.clientY); });
+    node.addEventListener('pointerleave', function () { HC.tip(null); });
+  }
+  // DTM minus GNSS at the checkpoints: RealityScan DTM v2 (checkpoints.js) and Global Mapper DTM (contours.js)
+  function dtmStats(k, src, grp) {
+    var z = HC.data.points.filter(function (p) { return p.t === grp && (grp === 'VVA' || p.use); }).map(function (p) {
+      return src === 'GM' ? (KC.gm[p.id] ? KC.gm[p.id][k] : null) : (p.dtm ? p.dtm[k] : null);
+    }).filter(function (v) { return v != null; });
+    var a = z.map(Math.abs).sort(function (x, y) { return x - y; });
+    return { n: z.length, rmse: HC.rms(z), mean: HC.mean(z), p95: a[Math.max(0, Math.ceil(0.95 * a.length) - 1)] };
+  }
+  function scm0(v) { var t = HC.scm(v); return /^[−-]?0\.0$/.test(t) ? '0.0' : t; }
+  var kst = { models: ['A', 'B'], lines: 'all', bg: 'B_ortho', hl: null };
+  function KMap(host) {
+    var W = HC.ext[2] - HC.ext[0], H = HC.ext[3] - HC.ext[1], self = this;
+    this.W = W; this.H = H; this.vb = [0, 0, W, H];
+    var svg = this.svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'kmap', role: 'img', 'aria-label': '0.5 m contours for Model A and Model B' }, host);
+    this.img = sv('image', { x: 0, y: 0, width: W, height: H, preserveAspectRatio: 'none' }, svg);
+    this.g = {}; this.paths = [];
+    ['A', 'B'].forEach(function (k) {
+      var g = self.g[k] = sv('g', {}, svg);
+      KC.lines[k].forEach(function (L) {
+        var f = L[2], d = 'M' + f[0] + ',' + f[1];
+        for (var i = 2; i < f.length; i += 2) d += 'L' + f[i] + ',' + f[i + 1];
+        var idx = L[0] % 2.5 === 0; // index lines every 2.5 m
+        var p = sv('path', { d: d, class: 'kl', stroke: 'var(--m-' + k + ')', 'stroke-width': idx ? 2.8 : 1.4 }, g);
+        var h = sv('path', { d: d, class: 'kh' }, g);
+        var len = 0; for (var j = 2; j < f.length; j += 2) len += Math.hypot(f[j] - f[j - 2], f[j + 1] - f[j - 1]);
+        var rec = { k: k, z: L[0], idx: idx, p: p, h: h, f: f, len: len };
+        self.paths.push(rec);
+        h.addEventListener('pointerenter', function () { kHover(rec); });
+        h.addEventListener('pointerleave', function () { kHover(null); });
+      });
+    });
+    this.gLab = sv('g', {}, svg); this.gScale = sv('g', {}, svg);
+    this._bind();
+  }
+  KMap.prototype.setVb = function (vb) {
+    var W = this.W, H = this.H;
+    vb[2] = Math.max(8, Math.min(W, vb[2])); vb[3] = vb[2] * H / W;
+    vb[0] = Math.max(-W * 0.1, Math.min(W * 1.1 - vb[2], vb[0])); vb[1] = Math.max(-H * 0.1, Math.min(H * 1.1 - vb[3], vb[1]));
+    this.vb = vb; this.svg.setAttribute('viewBox', vb.join(' ')); this.draw();
+  };
+  KMap.prototype.draw = function () {
+    var self = this, vb = this.vb, fs = vb[2] / 42;
+    this.img.style.display = kst.bg === 'none' ? 'none' : '';
+    if (kst.bg !== 'none') this.img.setAttribute('href', 'img/' + kst.bg + '.webp');
+    this.paths.forEach(function (r) {
+      var on = kst.models.indexOf(r.k) >= 0 && (kst.lines === 'all' || r.idx);
+      r.p.style.display = r.h.style.display = on ? '' : 'none';
+      r.p.classList.toggle('hl', kst.hl != null && r.z === kst.hl);
+    });
+    while (this.gLab.firstChild) this.gLab.removeChild(this.gLab.firstChild);
+    // label index lines of the last model shown, at the vertex nearest the line middle
+    var lk = kst.models[kst.models.length - 1], placed = [];
+    this.paths.forEach(function (r) {
+      if (r.k !== lk || !r.idx || r.len < 25 || kst.models.indexOf(r.k) < 0) return;
+      var m = Math.floor(r.f.length / 4) * 2, x = r.f[m], y = r.f[m + 1];
+      if (x < vb[0] || x > vb[0] + vb[2] || y < vb[1] || y > vb[1] + vb[3]) return;
+      if (placed.some(function (q) { return Math.hypot(q[0] - x, q[1] - y) < fs * 5; })) return;
+      placed.push([x, y]);
+      var t = sv('text', { x: x, y: y, class: 'klab', fill: '#fff', 'font-size': fs, 'text-anchor': 'middle', 'dominant-baseline': 'middle' }, self.gLab);
+      t.textContent = r.z.toFixed(1);
+    });
+    while (this.gScale.firstChild) this.gScale.removeChild(this.gScale.firstChild);
+    var len = vb[2] > 60 ? 20 : (vb[2] > 25 ? 10 : 5), x0 = vb[0] + vb[2] * 0.04, y0 = vb[1] + vb[3] * 0.95, th = vb[3] / 150;
+    sv('rect', { x: x0, y: y0 - th, width: len, height: th, fill: '#fff' }, this.gScale);
+    sv('text', { x: x0, y: y0 - th * 2.2, class: 'klab', fill: '#fff', 'font-size': vb[3] / 34 }, this.gScale).textContent = len + ' m';
+    sv('text', { x: vb[0] + vb[2] * 0.95, y: vb[1] + vb[3] * 0.08, class: 'klab', fill: '#fff', 'text-anchor': 'end', 'font-size': vb[3] / 26 }, this.gScale).textContent = 'N ↑';
+  };
+  KMap.prototype.reset = function () { this.setVb([10, 8, this.W - 16, this.H - 16]); };
+  KMap.prototype._bind = function () {
+    var self = this, svg = this.svg, pts = new Map(), pinch = null;
+    svg.style.touchAction = 'none';
+    function toSvg(cx, cy) { var r = svg.getBoundingClientRect(), vb = self.vb; return [vb[0] + (cx - r.left) / r.width * vb[2], vb[1] + (cy - r.top) / r.height * vb[3]]; }
+    function zoomAt(cx, cy, f) { var p = toSvg(cx, cy), vb = self.vb.slice(), nw = Math.max(8, Math.min(self.W, vb[2] * f)), k = nw / vb[2]; self.setVb([p[0] - (p[0] - vb[0]) * k, p[1] - (p[1] - vb[1]) * k, nw, nw]); }
+    svg.addEventListener('wheel', function (e) { e.preventDefault(); zoomAt(e.clientX, e.clientY, Math.exp(e.deltaY * 0.0015)); }, { passive: false });
+    svg.addEventListener('pointerdown', function (e) { svg.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); pinch = null; });
+    svg.addEventListener('pointermove', function (e) {
+      if (!pts.has(e.pointerId)) return;
+      var p = pts.get(e.pointerId), dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+      if (pts.size === 1) { var r = svg.getBoundingClientRect(), vb = self.vb.slice(); vb[0] -= dx / r.width * vb[2]; vb[1] -= dy / r.height * vb[3]; self.setVb(vb); }
+      else if (pts.size === 2) { var a = Array.from(pts.values()), d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); if (pinch) zoomAt((a[0].x + a[1].x) / 2, (a[0].y + a[1].y) / 2, pinch / d); pinch = d; }
+    });
+    function up(e) { pts.delete(e.pointerId); pinch = null; }
+    svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
+    svg.addEventListener('dblclick', function () { self.reset(); });
+  };
+  var kmap;
+  function kHoverIdle() {
+    return '<h3>Reading the map</h3><div class="legend3d" style="flex-wrap:wrap;gap:.4em 1.2em">' +
+      HC.MODELS.map(function (m) { return '<span><i class="lkey" style="border-color:var(--m-' + m.key + ')"></i>' + m.name + '</span>'; }).join('') +
+      '<span><i class="lkey" style="border-color:var(--muted)"></i>index line, every 2.5 m</span><span><i class="lkey thin" style="border-color:var(--muted)"></i>0.5 m</span></div>' +
+      '<p class="muted" style="margin:.4em 0 0">Hover a line to light up that elevation in both models.</p>';
+  }
+  function kHover(r) {
+    kst.hl = r ? r.z : null; kmap.draw();
+    if (!r) { $('k-hover').innerHTML = kHoverIdle(); return; }
+    var other = r.k === 'A' ? 'B' : 'A', has = KC.lines[other].some(function (L) { return L[0] === r.z; });
+    $('k-hover').innerHTML = '<h3><span class="swatch" style="background:var(--m-' + r.k + ')"></span>' + r.z.toFixed(1) + ' m contour · ' + HC.model(r.k).name + '</h3>' +
+      '<p class="muted" style="margin:0">' + (r.idx ? 'Index line (every 2.5 m)' : 'Minor line (0.5 m)') + '. ' +
+      (has ? 'Shown in white in both models. Where the white lines split, the surfaces differ slightly.' : HC.model(other).name + ' has no ' + r.z.toFixed(1) + ' m line: Model A reaches about 6 m further east along the road.') + '</p>';
+  }
+  INIT['Contours'] = function () {
+    var A = KC.stats.A, B = KC.stats.B, ag = KC.agree;
+    $('k-models').innerHTML = HC.MODELS.map(function (m) { return '<button class="chip" data-k="' + m.key + '" aria-pressed="true"><span class="swatch" style="background:var(--m-' + m.key + ')"></span>' + m.name + '</button>'; }).join('');
+    $('k-models').addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      var k = b.dataset.k, i = kst.models.indexOf(k);
+      if (i >= 0 && kst.models.length > 1) kst.models.splice(i, 1); else if (i < 0) kst.models.push(k);
+      kst.models.sort();
+      Array.prototype.forEach.call(this.children, function (c) { c.setAttribute('aria-pressed', String(kst.models.indexOf(c.dataset.k) >= 0)); });
+      kmap.draw();
+    });
+    seg('k-lines', function (v) { kst.lines = v; kmap.draw(); });
+    seg('k-bg', function (v) { kst.bg = v; kmap.draw(); });
+    $('k-reset').onclick = function () { kmap.reset(); };
+    var gA = dtmStats('A', 'GM', 'NVA'), gB = dtmStats('B', 'GM', 'NVA'), vA = dtmStats('A', 'GM', 'VVA'), vB = dtmStats('B', 'GM', 'VVA');
+    function head(k) { return '<th><span class="colhead"><span class="swatch" style="background:var(--m-' + k + ')"></span>' + HC.model(k).name + '</span></th>'; }
+    var R = [
+      ['Contour lines', A.lines, B.lines],
+      ['Levels', A.min.toFixed(1) + '–' + A.max.toFixed(1) + ' m (' + A.levels + ')', B.min.toFixed(1) + '–' + B.max.toFixed(1) + ' m (' + B.levels + ')'],
+      ['Minor / 2.5 m / 5 m', A.minor + ' / ' + A.inter + ' / ' + A.major, B.minor + ' / ' + B.inter + ' / ' + B.major],
+      ['Points kept as ground', (KC.meta.A.ground * 100).toFixed(1) + ' %', (KC.meta.B.ground * 100).toFixed(1) + ' %'],
+      ['DTM vs NVA, RMSE', HC.cm(gA.rmse) + ' cm', HC.cm(gB.rmse) + ' cm'],
+      ['DTM vs VVA, mean ΔZ', HC.scm(vA.mean) + ' cm', HC.scm(vB.mean) + ' cm']
+    ];
+    $('k-stats').innerHTML = '<table class="cmp" style="font-size:.85em"><thead><tr><th></th>' + head('A') + head('B') + '</tr></thead><tbody>' + R.map(function (r) { return '<tr><th scope="row">' + r[0] + '</th><td class="num">' + r[1] + '</td><td class="num">' + r[2] + '</td></tr>'; }).join('') + '</tbody></table>' +
+      '<p class="tiny muted" style="margin:.5em 0 0">Global Mapper Pro: Grid MCC ground filter, TIN DTM at 0.1 m, contours smoothed, loops under 2 m dropped. Same settings for both models.</p>';
+    $('k-agree').innerHTML = '<h3>How well the two sets agree</h3><div class="kbig">' +
+      '<div><b>' + Math.round(ag.cmed * 100) + ' cm</b><span>median gap between matching contours</span></div>' +
+      '<div><b>' + Math.round(ag.c25 * 100) + ' %</b><span>of contour length within 25 cm of the other model</span></div>' +
+      '<div><b>' + Math.round(ag.w5 * 100) + ' %</b><span>of DTM cells within 5 cm (' + ag.area.toLocaleString('en-CA') + ' m² overlap)</span></div></div>' +
+      '<p class="tiny muted" style="margin:.6em 0 0">On a gentle slope 1 cm of height moves a contour several centimetres sideways, so the lines split most on the flat field. Under the southern shrub band both DTMs sit about ' + HC.cm((vA.mean + vB.mean) / 2, 0) + ' cm high (brush kept as ground), so contours there are approximate.</p>';
+    $('k-hover').innerHTML = kHoverIdle();
+    kmap = new KMap($('k-map'));
+    kmap.reset();
+  };
+
+  // ---------- 10 surface comparison ----------
+  INIT['Surface comparison'] = function () {
+    var S = [
+      { k: 'A', src: 'RS', name: 'A · RealityScan DTM v2', short: 'A RS v2' },
+      { k: 'B', src: 'RS', name: 'B · RealityScan DTM v2', short: 'B RS v2' },
+      { k: 'A', src: 'GM', name: 'A · Global Mapper', short: 'A GM' },
+      { k: 'B', src: 'GM', name: 'B · Global Mapper', short: 'B GM' }
+    ];
+    S.forEach(function (s) { s.nva = dtmStats(s.k, s.src, 'NVA'); s.vva = dtmStats(s.k, s.src, 'VVA'); });
+    var host = $('s-chart'), W = 640, Hh = 330, L = 40, Rr = 12, T = 28, Bm = 66, pw = W - L - Rr, ph = Hh - T - Bm, max = 0.35;
+    var svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + Hh, class: 'chart', role: 'img', 'aria-label': 'DTM vertical RMSE against checkpoints for four surfaces' }, host);
+    svg.style.height = '100%';
+    sv('text', { x: L, y: 16, class: 'ctitle' }, svg).textContent = 'Bare-earth DTM vertical RMSE against the GNSS checkpoints';
+    var y = function (v) { return T + ph - v / max * ph; };
+    for (var g = 0; g <= max + 1e-9; g += 0.05) {
+      sv('line', { x1: L, x2: W - Rr, y1: y(g), y2: y(g), class: g === 0 ? 'axis' : 'grid' }, svg);
+      sv('text', { x: L - 6, y: y(g) + 4, class: 'tick', 'text-anchor': 'end' }, svg).textContent = Math.round(g * 100);
+    }
+    sv('text', { x: 10, y: T + ph / 2, class: 'tick', transform: 'rotate(-90 10 ' + (T + ph / 2) + ')', 'text-anchor': 'middle' }, svg).textContent = 'cm';
+    var groups = [{ g: 'nva', label: 'NVA · open ground (n ' + S[0].nva.n + '–' + S[1].nva.n + ')' }, { g: 'vva', label: 'VVA · grass and brush (n ' + S[0].vva.n + ')' }];
+    var gw = pw / 2, bw = Math.min(44, gw / 6);
+    groups.forEach(function (G, gi) {
+      var gx = L + gw * gi;
+      sv('text', { x: gx + gw / 2, y: Hh - 10, class: 'tick', 'text-anchor': 'middle' }, svg).textContent = G.label;
+      S.forEach(function (s, i) {
+        var st = s[G.g], cx = gx + gw / 2 + (i - 1.5) * (bw + 8), top = y(Math.min(st.rmse, max));
+        var gmSrc = s.src === 'GM';
+        sv('path', { d: 'M' + (cx - bw / 2) + ',' + y(0) + ' V' + (top + 4) + ' q0,-4 4,-4 H' + (cx + bw / 2 - 4) + ' q4,0 4,4 V' + y(0) + ' z', fill: 'var(--m-' + s.k + ')', 'fill-opacity': gmSrc ? 0.45 : 1, stroke: 'var(--m-' + s.k + ')', 'stroke-width': gmSrc ? 1.5 : 0 }, svg);
+        sv('text', { x: cx, y: top - 6, class: 'vlabel', 'text-anchor': 'middle' }, svg).textContent = HC.cm(st.rmse);
+        sv('text', { x: cx, y: y(0) + 15, class: 'tick', 'text-anchor': 'middle' }, svg).textContent = s.k;
+        if (i % 2 === 0) sv('text', { x: cx + (bw + 8) / 2, y: y(0) + 32, class: 'tick', 'text-anchor': 'middle', 'font-size': 10 }, svg).textContent = s.src === 'GM' ? 'Global Mapper' : 'RealityScan v2';
+        var hit = sv('rect', { x: cx - bw / 2 - 4, y: T, width: bw + 8, height: ph, class: 'hitbox' }, svg);
+        tipOn(hit, function () { return '<strong>' + s.name + '</strong><br>' + G.label.split(' (')[0] + '<br>RMSE <b>' + HC.cm(st.rmse, 1) + ' cm</b> · mean ΔZ ' + scm0(st.mean) + ' cm<br>95th pct |ΔZ| ' + HC.cm(st.p95) + ' cm · n = ' + st.n; });
+      });
+    });
+    var ty = y(HC.TARGET.V);
+    sv('line', { x1: L, x2: L + gw - 6, y1: ty, y2: ty, class: 'target' }, svg);
+    sv('text', { x: L + gw - 6, y: ty - 5, class: 'tlabel', 'text-anchor': 'end' }, svg).textContent = 'NVA target ' + Math.round(HC.TARGET.V * 100) + ' cm';
+    var rows = S.map(function (s) {
+      return '<tr><th scope="row"><span class="swatch" style="background:var(--m-' + s.k + ');opacity:' + (s.src === 'GM' ? .5 : 1) + '"></span>' + s.name + '</th><td class="num">' + HC.cm(s.nva.rmse) + '</td><td class="num">' + scm0(s.nva.mean) + '</td><td class="num">' + HC.cm(s.vva.rmse) + '</td><td class="num">' + HC.scm(s.vva.mean) + '</td><td class="num">' + HC.cm(s.vva.p95) + '</td></tr>';
+    }).join('');
+    $('s-table').innerHTML = '<table class="cmp"><thead><tr><th>DTM (cm)</th><th>NVA RMSE</th><th>NVA mean</th><th>VVA RMSE</th><th>VVA mean</th><th>VVA 95 %</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+      '<p class="tiny muted" style="margin:.5em 0 0">ΔZ = DTM − GNSS, bilinear at each checkpoint, mark 15 excluded. Survey error not added (raw DTM check). RealityScan DTM v2 used the aggressive vegetation pass; Global Mapper used its standard ground filter, which keeps brush as ground. The contours come from the Global Mapper DTMs.</p>';
+    var ag = KC.agree;
+    $('s-agree').innerHTML = '<div class="kbig"><div><b>' + HC.scm(ag.median) + ' cm</b><span>median A − B</span></div><div><b>' + Math.round(ag.w10 * 100) + ' %</b><span>of cells within 10 cm</span></div><div><b>' + HC.cm(ag.p95, 0) + ' cm</b><span>95th pct |A − B|</span></div></div>' +
+      '<p class="tiny muted" style="margin:.6em 0 0">Open ground is grey: the two aircraft agree there. The colour sits in the shrub band, ditches and data edges, where each TIN interpolated differently.</p>';
+  };
+
+  // ---------- 11 comparison ----------
   INIT['Model comparison'] = function () {
     var s = {}; HC.MODELS.forEach(function (m) { s[m.key] = { a: HC.stats(m.key, 'sample'), all: HC.stats(m.key, 'all'), v: HC.vvaStats(m.key) }; });
     function head(k) { var m = HC.model(k); return '<th><span class="colhead"><span class="swatch" style="background:var(--m-' + k + ')"></span>' + m.name + '</span></th>'; }
@@ -338,13 +530,14 @@
       ['Largest |ΔZ|', HC.cm(s.A.a.maxZ) + ' cm', HC.cm(s.B.a.maxZ) + ' cm'],
       ['All usable NVA (RMSE H / V)', HC.cm(s.A.all.repH) + ' / ' + HC.cm(s.A.all.repV) + ' cm (' + s.A.all.nV + ')', HC.cm(s.B.all.repH) + ' / ' + HC.cm(s.B.all.repV) + ' cm (' + s.B.all.nV + ')'],
       ['VVA RMSE (DTM v2)', HC.cm(s.A.v.rmse) + ' cm', HC.cm(s.B.v.rmse) + ' cm'],
+      ['0.5 m contours (Global Mapper)', KC.stats.A.lines + ' lines, ' + KC.stats.A.min.toFixed(0) + '–' + KC.stats.A.max.toFixed(0) + ' m', KC.stats.B.lines + ' lines, ' + KC.stats.B.min.toFixed(0) + '–' + KC.stats.B.max.toFixed(0) + ' m'],
       ['Result', '<span class="pass">MEETS BOTH</span>', '<span class="pass">MEETS BOTH</span>']
     ];
     $('cmp').innerHTML = '<thead><tr><th></th>' + head('A') + head('B') + '</tr></thead><tbody>' + R.map(function (r) { return '<tr><th scope="row">' + r[0] + '</th><td>' + r[1] + '</td><td>' + r[2] + '</td></tr>'; }).join('') + '</tbody>' +
       '<tfoot><tr><td colspan="3" class="tiny muted">Accuracy rows: the same 30-point stratified random sample for both models, checkpoint survey error included. Mark 15 excluded from both; mark 8 fell outside Model B.</td></tr></tfoot>';
   };
 
-  // ---------- 10 conclusions ----------
+  // ---------- 12 conclusions ----------
   INIT['Conclusions'] = function () {
     var a = HC.stats('A', 'sample'), b = HC.stats('B', 'sample'), vb = HC.vvaStats('B');
     $('concl').innerHTML = [
