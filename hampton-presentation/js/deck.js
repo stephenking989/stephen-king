@@ -105,7 +105,7 @@
     { t: 'Process', h: 'Build the models in RealityScan', pts: [
       'Align, tag the nine GCPs (23001–23009), re-align, mesh at Normal detail, texture, then export a 2 cm orthophoto, a 5 cm DSM and a classified LAS.',
       'Model B: 506 photos in the final component, mean reprojection 0.57 px, GCP residuals 0.0–1.7 cm, 79.1 M triangles, 39.6 M points.',
-      'Model A: 219 photos taken into RealityScan (12 duplicates and strays and 14 level-horizon shots set aside), nine GCPs tagged by hand, 32.5 M points in the classified LAS.'],
+      'Model A: 203 photos in the final component, mean reprojection 0.68 px, GCP residuals 0.1–2.1 cm, 64.9 M triangles, 32.5 M points.'],
       fig: '<figure><img src="img/B_dsm.webp" alt="Model B DSM, colour relief with hillshade"><figcaption>Model B DSM (surface), 50–62 m colour relief with hillshade.</figcaption></figure>' },
     { t: 'Bare earth', h: 'Strip the vegetation for a DTM', pts: [
       'RealityScan and PDAL ground classification both kept brush, piles and shrubs as ground.',
@@ -525,7 +525,7 @@
     var R = [
       ['Aircraft / camera', 'DJI Mavic Mini', 'DJI Mini 4 Pro'],
       ['Flight', 'Litchi mission - 21 Oct 2026', 'manual checkpoint - 21 Oct 2026'],
-      ['Images', '~ 245 captured', '713 captured - 506 used'],
+      ['Images', '~ 245 captured - 203 used', '713 captured - 506 used'],
       ['GCP tagging', '9 GCPs', '9 GCPs'],
       ['Mesh / LAS', '32.5 M points', '39.6 M points'],
       ['Horizontal RMSE reported', HC.cm(s.A.a.repH) + ' cm', HC.cm(s.B.a.repH) + ' cm'],
