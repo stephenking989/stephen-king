@@ -104,7 +104,7 @@
       fig: '<figure><img src="img/B_ortho.webp" alt="Model B orthophoto"><figcaption>Coverage: Model B 2 cm orthophoto.</figcaption></figure>' },
     { t: 'Process', h: 'Build the models in RealityScan', pts: [
       'Align, tag the nine GCPs (23001–23009), re-align, mesh at Normal detail, texture, then export a 2 cm orthophoto, a 5 cm DSM and a classified LAS.',
-      'Model B: 506 photos in the final component, mean reprojection 0.57 px, GCP residuals 0.0–1.7 cm, 79.1 M triangles, 39.6 M points.',
+      'Model B: 506 photos in the final component, mean reprojection 0.56 px, GCP residuals 0.0–1.7 cm, 79.1 M triangles, 39.6 M points.',
       'Model A: 203 photos in the final component, mean reprojection 0.68 px, GCP residuals 0.1–2.1 cm, 64.9 M triangles, 32.5 M points.'],
       fig: '<figure><img src="img/B_dsm.webp" alt="Model B DSM, colour relief with hillshade"><figcaption>Model B DSM (surface), 50–62 m colour relief with hillshade.</figcaption></figure>' },
     { t: 'Bare earth', h: 'Strip the vegetation for a DTM', pts: [
